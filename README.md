@@ -107,6 +107,41 @@ scripts/bump-snapshot.sh 13530000  # specific build id
 ./gradlew --refresh-dependencies :wear:compose:remote:remote-material3:assembleDebug
 ```
 
+## Screenshot tests on the android-simulator
+
+Builds need JDK 21 (`JAVA_HOME`). The AndroidX screenshot tests (`AndroidXScreenshotTestRule`,
+e.g. remote compose's `RemoteScreenshotTestRule`) compare against goldens from AOSP's
+`platform/frameworks/support-golden`, which the `androidchka.extras` plugin adds to each module's
+androidTest assets from `../androidx-main/golden/<project path>`:
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse -b androidx-main \
+  https://android.googlesource.com/platform/frameworks/support-golden ../androidx-main/golden
+git -C ../androidx-main/golden sparse-checkout set compose/remote wear/compose/remote
+```
+
+Then build a test APK and run it on the
+[android-simulator](https://github.com/yschimke/android-simulator) as an API 35 emulator (the
+rule skips every test unless `Build.MODEL` contains `gphone` and the SDK is 35; goldens are
+`*_emulator.png`, rendered at 420 dpi):
+
+```sh
+./gradlew :compose:remote:remote-player-compose:assembleDebugAndroidTest
+APK=build/androidx-builds/compose-remote-remote-player-compose/outputs/apk/androidTest/debug/remote-player-compose-debug-androidTest.apk
+android-simulator $APK --instrument $APK \
+  --sdk 35 --model sdk_gphone64_x86_64 --qualifiers w411dp-h914dp-420dpi \
+  --tests androidx.compose.remote.player.compose.embedded.RcPlayerScreenshotTest
+```
+
+- `--model` needs an android-simulator build with that flag.
+- `--tests` is required: the simulator's test discovery leaves out `androidx.*` packages.
+- The preview plugin's `simulatorDebugAndroidTest` task also runs these suites, but it can't pass
+  `--model` yet, so every screenshot test is *skipped* and the build still succeeds. KMP modules
+  (`androidXMultiplatform { androidLibrary {} }`) are opted out of the simulator managed device,
+  which AGP's KMP plugin rejects.
+- `w411dp-h914dp` comes to 1078×2399 px, not the emulator's 1080×2400, so full-screen captures
+  still fail their size check.
+
 ## Running device tests without KVM
 
 Instrumentation tests on a software-emulated (TCG) emulator — as found in
