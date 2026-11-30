@@ -56,6 +56,11 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action's default ("tools platform-tools") fails on current runners: their
+          # cmdline-tools sdkmanager no longer offers the legacy `tools` package. AGP downloads
+          # the platforms/build-tools it needs.
+          packages: platform-tools
 
       - name: Read pinned CLI version
         id: ver
