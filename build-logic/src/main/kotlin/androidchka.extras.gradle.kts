@@ -100,3 +100,35 @@ run {
 listOf("com.android.library", "com.android.application").forEach { agpId ->
     pluginManager.withPlugin(agpId) { pluginManager.apply("ee.schimke.composeai.preview") }
 }
+
+// `kotlin.test.Test` in device tests. Upstream tests use `libs.kotlinTest` (`kotlin-test`), whose
+// JUnit4 variant (that typealiases `kotlin.test.Test` to `org.junit.Test`) the full AndroidX build
+// selects; in this overlay the device-test classpath gets only the common annotations, so
+// `import kotlin.test.Test` fails to resolve. Add the JUnit4 flavour explicitly.
+afterEvaluate {
+    val kotlinVersion = org.jetbrains.kotlin.gradle.plugin.getKotlinPluginVersion(logger)
+    listOf("androidTestImplementation", "androidDeviceTestImplementation").forEach { name ->
+        if (configurations.findByName(name) != null) {
+            dependencies.add(name, "org.jetbrains.kotlin:kotlin-test-junit:$kotlinVersion")
+        }
+    }
+}
+
+// Manifest-merge clash in device tests: `:compose:test-utils` (from source) declares
+// `ComponentActivity` with `@style/TestTheme`, while the snapshot's `ui-test-manifest` declares
+// the same activity with a different theme, and the merger refuses both. `:compose:test-utils`
+// already declares the activity, so when a module's device tests depend on it, drop
+// `ui-test-manifest` from that module's device-test runtime classpaths.
+afterEvaluate {
+    val deviceTestDeclarations = listOf("androidTestImplementation", "androidDeviceTestImplementation")
+    val usesComposeTestUtils = deviceTestDeclarations.any { name ->
+        configurations.findByName(name)?.dependencies?.any {
+            it is org.gradle.api.artifacts.ProjectDependency && it.path == ":compose:test-utils"
+        } == true
+    }
+    if (usesComposeTestUtils) {
+        configurations
+            .matching { it.isCanBeResolved && (it.name.contains("AndroidTest") || it.name.contains("DeviceTest")) && it.name.contains("RuntimeClasspath") }
+            .configureEach { exclude(mapOf("group" to "androidx.compose.ui", "module" to "ui-test-manifest")) }
+    }
+}

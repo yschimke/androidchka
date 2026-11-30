@@ -222,6 +222,11 @@ internal object SnapshotConfig {
                             val coords = coordinatesFor(selector.projectPath)
                             val version = if (coords.group.startsWith("androidx.compose") && !coords.group.startsWith("androidx.compose.remote")) {
                                 composeGroupVersion(project, coords.group)
+                            } else if (coords.group.startsWith("androidx.test.")) {
+                                // androidx.test libraries (uiautomator 2.x, …) are versioned on
+                                // their own and the pinned snapshot can trail libraryversions.toml,
+                                // so take whatever version that snapshot publishes.
+                                "latest.integration"
                             } else {
                                 "1.0.0-SNAPSHOT"
                             }

@@ -24,7 +24,14 @@ open class AndroidXExtension(internal val project: Project) {
     fun addGoldenImageAssets() { /* no-op */ }
     fun deviceTests(@Suppress("UNUSED_PARAMETER") action: Any? = null) { /* no-op */ }
     fun enableRobolectric() {
-        project.dependencies.add("testImplementation", "org.robolectric:robolectric:4.12.2")
+        // Plain Android libraries have `testImplementation`; KMP modules using the
+        // `androidLibrary {}` target (e.g. remote-creation-compose) only have
+        // `androidHostTestImplementation`.
+        val configuration =
+            listOf("testImplementation", "androidHostTestImplementation").firstOrNull {
+                project.configurations.findByName(it) != null
+            } ?: return
+        project.dependencies.add(configuration, "org.robolectric:robolectric:4.12.2")
     }
     fun useEmojiCompat() { /* no-op */ }
 }
