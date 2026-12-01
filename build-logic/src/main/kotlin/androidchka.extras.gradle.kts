@@ -47,6 +47,21 @@ afterEvaluate {
     }
 }
 
+// KMP modules (`androidXMultiplatform { androidLibrary {} }`, e.g. remote-creation-compose) have no
+// `android.sourceSets`, so the block above never gives their device tests the goldens and every
+// AndroidX screenshot test there fails with "Missing golden image". Add them to each device test's
+// assets through the variant API, as upstream's `addGoldenImageAssets()` does.
+pluginManager.withPlugin("com.android.kotlin.multiplatform.library") {
+    val goldenDir = File(rootDir, "../androidx-main/golden${path.replace(":", "/")}")
+    extensions
+        .getByType(com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtension::class.java)
+        .onVariants { variant ->
+            variant.deviceTests.values.forEach { deviceTest ->
+                deviceTest.sources.assets?.addStaticSourceDirectory(goldenDir.absolutePath)
+            }
+        }
+}
+
 // Robolectric APK-path fix. AGP writes module-relative paths into the generated
 // `com.android.tools.test_config.properties` (android_resource_apk / android_merged_manifest /
 // android_merged_assets), e.g. `../../../../build/androidx-builds/<flat>/intermediates/...`. Those
