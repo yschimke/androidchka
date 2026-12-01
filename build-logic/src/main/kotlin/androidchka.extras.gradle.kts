@@ -135,14 +135,16 @@ afterEvaluate {
 
 // The preview plugin (2.x) registers a "simulator" Gradle Managed Device on every Android module so
 // `simulatorDebugAndroidTest` runs device tests on the android-simulator. AGP's KMP library plugin
-// (`com.android.kotlin.multiplatform.library`) rejects custom managed device types while creating
-// its device-test tasks ("Unsupported managed device type: SimulatorManagedDeviceImpl"), which fails
-// configuration of every KMP source module (e.g. :compose:test-utils, remote-creation-compose).
-// Opt those modules out; plain Android library/application modules keep the simulator device.
-pluginManager.withPlugin("ee.schimke.composeai.preview") {
-    pluginManager.withPlugin("com.android.kotlin.multiplatform.library") {
-        extensions.configure<ee.schimke.composeai.plugin.PreviewExtension>("composePreview") {
-            simulatorManagedDevice.set(false)
+// (`com.android.kotlin.multiplatform.library`) creates its device-test tasks from a different
+// registry than the one `androidComponents.managedDeviceRegistry` registers into, so it rejects the
+// device ("Unsupported managed device type") and configuration fails. KmpManagedDeviceRegistryFix
+// shares the registry (reflection into AGP internals); if that fails, opt the module out instead.
+pluginManager.withPlugin("com.android.kotlin.multiplatform.library") {
+    if (!androidchka.KmpManagedDeviceRegistryFix.apply(project)) {
+        pluginManager.withPlugin("ee.schimke.composeai.preview") {
+            extensions.configure<ee.schimke.composeai.plugin.PreviewExtension>("composePreview") {
+                simulatorManagedDevice.set(false)
+            }
         }
     }
 }
