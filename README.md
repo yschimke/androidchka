@@ -137,8 +137,10 @@ android-simulator $APK --instrument $APK \
 - `--tests` is required: the simulator's test discovery leaves out `androidx.*` packages.
 - The preview plugin's `simulatorDebugAndroidTest` task also runs these suites, but it can't pass
   `--model` yet, so every screenshot test is *skipped* and the build still succeeds. KMP modules
-  (`androidXMultiplatform { androidLibrary {} }`) are opted out of the simulator managed device,
-  which AGP's KMP plugin rejects.
+  (`androidXMultiplatform { androidLibrary {} }`) get it as `simulatorAndroidDeviceTest` through a
+  reflection workaround for an AGP bug (the KMP plugin ignores custom managed devices); see
+  [`KmpManagedDeviceRegistryFix`](build-logic/src/main/kotlin/androidchka/KmpManagedDeviceRegistryFix.kt).
+  If AGP's internals change, it logs a warning and opts the module out instead.
 - `w411dp-h914dp` comes to 1078×2399 px, not the emulator's 1080×2400, so full-screen captures
   still fail their size check.
 
