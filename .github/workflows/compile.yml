@@ -52,6 +52,11 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action's default ("tools platform-tools") fails on current runners: their
+          # cmdline-tools sdkmanager no longer offers the legacy `tools` package. AGP downloads
+          # the platforms/build-tools it needs.
+          packages: platform-tools
 
       # `compileDebugSources` is an unqualified task name, so Gradle runs it on
       # every project that has it — i.e. the Android source modules (and it

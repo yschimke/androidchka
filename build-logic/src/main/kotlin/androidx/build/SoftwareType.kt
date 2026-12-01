@@ -28,6 +28,7 @@ open class SoftwareType(val name: String) {
         @JvmField val INTERNAL_TEST_LIBRARY = SoftwareType("INTERNAL_TEST_LIBRARY")
         @JvmField val INTERNAL_GRADLE_PLUGIN = SoftwareType("INTERNAL_GRADLE_PLUGIN")
         @JvmField val SAMPLES = SoftwareType("SAMPLES")
+        @JvmField val STUBS = SoftwareType("STUBS")
         @JvmField val IDE_PLUGIN = SoftwareType("IDE_PLUGIN")
         @JvmField val APP = SoftwareType("APP")
         @JvmField val BENCHMARK_APP = SoftwareType("BENCHMARK_APP")

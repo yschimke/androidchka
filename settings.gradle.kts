@@ -164,14 +164,16 @@ val autoSourcePaths: Set<String> = setOf(
     ":compose:remote:remote-core-testutils",
     ":compose:remote:remote-creation",
     ":kruth:kruth",
-    ":test:uiautomator:uiautomator",
-    ":test:uiautomator:uiautomator-shell",
-    ":test:uiautomator:uiautomator-lint",
     ":compose:remote:remote-player-compose-testutils",
     ":compose:remote:remote-testing",
     ":compose:test-utils",
+    // compileOnly dep of `:compose:test-utils`; framework stubs, unpublished, plain AGP library.
+    ":compose:ui:ui-android-stubs",
     ":test:screenshot:screenshot",
     ":test:screenshot:screenshot-proto",
+    // `:test:uiautomator:*` is published to androidx.dev, and uiautomator-shell now needs the
+    // native clang/Konan toolchain (`androidx.build.clang`) the overlay doesn't provide, so it
+    // resolves from the snapshot instead.
     // `:compose:test-utils` and `:compose:benchmark-utils` are heavily referenced but use KMP
     // targets (`desktop()`, `androidHostTest`) the overlay's KMP shim doesn't fake yet — they
     // stay as snapshot-resolved stubs.
